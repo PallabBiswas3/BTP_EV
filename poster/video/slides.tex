@@ -1,0 +1,132 @@
+% Slides for the two-minute ICC-12 poster video (1920 x 1080 when rasterised).
+% Built by build_video.py; compile alone with:  xelatex slides.tex   (from poster/video/)
+%
+% Diagrams are vector crops of ../poster.pdf (\posterclip uses template coordinates in bp, origin
+% top-left, as in poster.tex), so the video always matches the poster.
+\documentclass{article}
+\usepackage[paperwidth=320mm,paperheight=180mm,margin=0mm]{geometry}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{graphicx}
+\usepackage{qrcode}
+\setmainfont{Segoe UI}[BoldFont={Segoe UI Bold},ItalicFont={Segoe UI Italic},BoldItalicFont={Segoe UI Bold Italic}]
+\setmathfont{Cambria Math}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\definecolor{bannerL}{HTML}{C9D9FB}
+\definecolor{bannerR}{HTML}{D6F5D6}
+\definecolor{boxblue}{HTML}{D3E9FB}
+\definecolor{boxpink}{HTML}{F1CFED}
+\definecolor{ink}{HTML}{111111}
+\definecolor{accent}{HTML}{0B5563}
+
+\newcommand\supplementURL{https://github.com/PallabBiswas3/BTP_EV/blob/main/poster/supplement.pdf}
+
+% \posterclip[width]{x1}{y1}{x2}{y2}: region of the poster in template coordinates.
+\newcommand\posterclip[5][170mm]{%
+  \pgfmathsetmacro\llx{#2*2.1286}\pgfmathsetmacro\lly{(1583.04-#5)*2.1286}%
+  \pgfmathsetmacro\urx{#4*2.1286}\pgfmathsetmacro\ury{(1583.04-#3)*2.1286}%
+  \begingroup\edef\x{\endgroup\noexpand\includegraphics[width=#1,clip,
+    viewport=\llx\space\lly\space\urx\space\ury]{../poster.pdf}}\x}
+
+\newcommand\bigtext{\fontsize{26pt}{33pt}\selectfont}
+\newcommand\midtext{\fontsize{20pt}{26pt}\selectfont}
+
+% One slide: banner with a title, then content placed with absolute coordinates (mm, top-left).
+\newcommand\slide[2]{%
+  \newpage\null
+  \begin{tikzpicture}[remember picture,overlay,x=1mm,y=-1mm,shift={(current page.north west)}]
+    \shade[left color=bannerL,right color=bannerR] (0,0) rectangle (320,24);
+    \node[anchor=west,font=\fontsize{30pt}{34pt}\selectfont\bfseries,text=ink] at (12,12.5) {#1};
+    \node[anchor=south east,font=\fontsize{11pt}{13pt}\selectfont,text=ink!60] at (314,177) {ICC-12 \textbullet\ IIT Kharagpur};
+    #2
+  \end{tikzpicture}}
+\newcommand\at[4]{\node[anchor=north west,inner sep=0pt,text width=#3 mm,align=left,font=\bigtext] at (#1,#2) {#4};}
+\newcommand\img[4]{\node[anchor=north west,inner sep=0pt] at (#1,#2) {\includegraphics[width=#3 mm]{#4}};}
+
+\begin{document}
+\color{ink}
+
+% ------------------------------------------------------------------ 1 title
+\null
+\begin{tikzpicture}[remember picture,overlay,x=1mm,y=-1mm,shift={(current page.north west)}]
+  \shade[left color=bannerL,right color=bannerR] (0,0) rectangle (320,180);
+  \node[align=center,font=\fontsize{36pt}{46pt}\selectfont\bfseries] at (160,62)
+    {Predictive Gradient Pricing of\\ Competing EV Charging Stations};
+  \node[align=center,font=\fontsize{22pt}{28pt}\selectfont] at (160,100)
+    {Equilibria, Capacity Limits and Closed-Loop Convergence};
+  \node[align=center,font=\fontsize{22pt}{28pt}\selectfont\bfseries] at (160,128) {Pallab Biswas and Ashish Ranjan Hota};
+  \node[align=center,font=\fontsize{16pt}{20pt}\selectfont] at (160,141)
+    {Department of Electrical Engineering, IIT Kharagpur \textbullet\ ICC-12 student poster};
+  \node at (28,155) {\includegraphics[height=26mm]{../../docs/report/figures/iitkgp_logo.png}};
+\end{tikzpicture}
+
+% ------------------------------------------------------------------ 2 the problem
+\slide{Pricing is a game played through a dynamic network}{
+  \node[anchor=north west,inner sep=0pt] at (8,32) {\posterclip[170mm]{20}{380}{548}{612}};
+  \at{186}{36}{126}{%
+    Each station sets its own price to maximise profit.\\[10pt]
+    EVs re-route \textbf{gradually}: replicator route choice.\\[10pt]
+    Prices, queues and roads are coupled.}
+  \node[anchor=north west,font=\midtext,text width=300mm] at (12,140) {%
+    \textbf{Question:} when does this decentralised loop reach a Nash equilibrium of the pricing game,
+    and how do the look-ahead $H$, the gain $\kappa$ and the capacity $\mu_s$ decide it?};
+}
+
+% ------------------------------------------------------------------ 3 algorithm
+\slide{Each station climbs its forecast profit gradient}{
+  \node[anchor=north west,inner sep=0pt] at (6,29) {\posterclip[178mm]{575}{388}{1100}{680}};
+  \at{190}{36}{124}{%
+    Two forecasts per station\\ at $\psi_s\pm\delta$, rivals fixed:\\[6pt]
+    $\displaystyle g_s=\frac{\widehat\Pi_s(\psi^+_s)-\widehat\Pi_s(\psi^-_s)}{\psi^+_s-\psi^-_s}$\\[4pt]
+    $\psi_s\leftarrow\max\{0,\ \psi_s+\kappa\,g_s\}$\\[12pt]
+    \textbf{B}: forecast $H$ intervals ahead\\
+    \textbf{A}: forecast to the traffic rest point}
+}
+
+% ------------------------------------------------------------------ 4 theorems
+\slide{Three results}{
+  \node[anchor=north,inner sep=0pt] at (160,30) {\posterclip[262mm]{568}{748}{1107}{1036}};
+}
+
+% ------------------------------------------------------------------ 5 gain
+\slide{A gain limit from the game Jacobian}{
+  \img{8}{30}{170}{../figures/panel_b_gain.pdf}
+  \at{186}{40}{126}{%
+    $\kappa^*=\min_i 2|\mathrm{Re}\,\lambda_i|/|\lambda_i|^2=\mathbf{0.207}$\\[12pt]
+    $\kappa=0.10,\,0.19$: converge at the predicted rate\\[12pt]
+    $\kappa=0.22,\,0.25$: oscillate\\[12pt]
+    Same threshold for Approach B}
+}
+
+% ------------------------------------------------------------------ 6 look-ahead
+\slide{How far ahead must a station look?}{
+  \img{8}{30}{170}{../figures/panel_a_lookahead.pdf}
+  \at{186}{40}{126}{%
+    $H=1$: stops $1.4\times10^{-3}$ from the equilibrium $\psi^*$\\[12pt]
+    $H\ge5$: reaches $\psi^*$ to $4\times10^{-7}$\\[12pt]
+    A: limited by its equilibrium tolerance}
+}
+
+% ------------------------------------------------------------------ 7 capacity
+\slide{Capacity limits cause cycles}{
+  \img{12}{28}{144}{../figures/panel_c_capacity.pdf}
+  \img{166}{28}{144}{../figures/supp_orbit.pdf}
+  \node[anchor=north west,font=\midtext,text width=300mm] at (12,146) {%
+    A station saturated in both forecasts raises its price by exactly $\kappa\mu_s$ (Thm 3b).
+    Even at fixed prices the queue orbits the rest point of Thm 1; its time average matches it.};
+}
+
+% ------------------------------------------------------------------ 8 priced out + close
+\slide{A station with no customers stops learning}{
+  \img{8}{30}{165}{../figures/panel_d_pricedout.pdf}
+  \at{184}{38}{128}{%
+    Zero traffic $\Rightarrow$ zero gradient: a rest point that is \textbf{not} a Nash equilibrium.\\[12pt]
+    A longer forecast ($H=5$) escapes it.}
+  \node[anchor=north west,inner sep=0pt] at (190,112) {\qrcode[height=40mm]{\supplementURL}};
+  \at{236}{118}{78}{\midtext Proofs, data and code: supplement}
+}
+\end{document}

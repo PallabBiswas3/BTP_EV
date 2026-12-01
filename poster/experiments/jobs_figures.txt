@@ -1,0 +1,21 @@
+# Poster figure runs (tag, then run_pricing.py arguments). Base network unless --network given.
+# (b) gain sweep. Unequal start (S1, Sshared1 +0.01) excites the antisymmetric fast mode, so
+#     the full critical gain kappa* = 0.207 of Theorem 3(a) is tested.
+e2_A_k0.10 --horizon eq --kappa 0.10 --perturb S1=0.01,Sshared1=0.01 --workers 4
+e2_A_k0.19 --horizon eq --kappa 0.19 --perturb S1=0.01,Sshared1=0.01 --workers 4
+e2_A_k0.22 --horizon eq --kappa 0.22 --perturb S1=0.01,Sshared1=0.01 --workers 4
+e2_A_k0.25 --horizon eq --kappa 0.25 --perturb S1=0.01,Sshared1=0.01 --workers 4
+# (d) priced-out rest points on the expanded-connectivity network (report Table 6)
+e5_i3_p0.5_H1 --network i3 --psi0 0.5 --horizon 1 --workers 4
+e5_i3_p0.3_H1 --network i3 --psi0 0.3 --horizon 1 --workers 4
+e5_i3_p0.2_H1 --network i3 --psi0 0.2 --horizon 1 --workers 4
+# (b) same gains for Approach B (H = 1)
+e2_B_k0.10 --horizon 1 --kappa 0.10 --perturb S1=0.01,Sshared1=0.01 --workers 4
+e2_B_k0.19 --horizon 1 --kappa 0.19 --perturb S1=0.01,Sshared1=0.01 --workers 4
+e2_B_k0.22 --horizon 1 --kappa 0.22 --perturb S1=0.01,Sshared1=0.01 --workers 4
+e2_B_k0.25 --horizon 1 --kappa 0.25 --perturb S1=0.01,Sshared1=0.01 --workers 4
+# (c) saturation: price up-step should equal kappa * mu_s (Theorem 3b)
+e3_mu0.5_k0.05 --mu 0.5 --kappa 0.05 --workers 4
+e3_mu0.5_k0.2 --mu 0.5 --kappa 0.2 --workers 4
+# (d) longer look-ahead escapes the priced-out state
+e5_i3_p0.5_H5 --network i3 --psi0 0.5 --horizon 5 --workers 4

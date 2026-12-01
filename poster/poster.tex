@@ -1,0 +1,250 @@
+% ICC-12 poster (A0 portrait, two columns). Compile with XeLaTeX:  xelatex poster.tex
+%
+% Layout: every box, heading and footer item is placed at the coordinates of the official
+% template (Poster_template.pdf, 1119.96 x 1583.04 bp) scaled by 2.1286 to true A0
+% (841 x 1189 mm). Coordinates below are therefore TEMPLATE coordinates in bp, origin at
+% the top-left corner, y pointing down.
+%
+% Status markers: \todo{...} prints a red note; remove all of them before submission.
+\documentclass{article}
+\usepackage[paperwidth=841mm,paperheight=1189mm,margin=0mm]{geometry}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{qrcode}
+
+\setmainfont{Segoe UI}[BoldFont={Segoe UI Bold},ItalicFont={Segoe UI Italic},BoldItalicFont={Segoe UI Bold Italic}]
+\setmathfont{Cambria Math}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+% ---------------------------------------------------------------- template colours
+\definecolor{boxblue}{HTML}{D3E9FB}
+\definecolor{boxpink}{HTML}{F1CFED}
+\definecolor{bannerL}{HTML}{C9D9FB}
+\definecolor{bannerR}{HTML}{D6F5D6}
+\definecolor{ink}{HTML}{111111}
+\definecolor{accent}{HTML}{0B5563}   % dark teal, as in the dashboard
+\definecolor{stationA}{HTML}{F4A259}
+\definecolor{stationB}{HTML}{5BB98B}
+\definecolor{todo}{HTML}{C62828}
+
+% ---------------------------------------------------------------- settings to edit
+\newcommand\postertitle{Predictive Gradient Pricing of Competing EV Charging Stations:\\[0.1em]
+  Equilibria, Capacity Limits and Closed-Loop Convergence}
+\newcommand\posterauthors{Pallab Biswas and Ashish Ranjan Hota}
+\newcommand\posteraffil{Department of Electrical Engineering, Indian Institute of Technology Kharagpur}
+% URL of the supplementary PDF (proofs, extra results, GitHub link). The QR code encodes it.
+% Resolves once poster/supplement.pdf is committed and pushed to the public repository.
+\newcommand\supplementURL{https://github.com/PallabBiswas3/BTP_EV/blob/main/poster/supplement.pdf}
+
+% ---------------------------------------------------------------- Experiments captions (one finding each;
+% numbers from poster/results, see the supplement for the tables)
+\newcommand\captionA{$H\ge5$ reaches $\psi^*$ to $4\times10^{-7}$; a one-step forecast
+  ($H{=}1$) stops $1.4\times10^{-3}$ away.}
+\newcommand\captionB{Below $\kappa^*$: decay at the predicted rate. Above: lasting
+  oscillation, for A and for B.}
+\newcommand\captionC{Saturated station: price jumps by exactly $\kappa\mu_s$, then falls back.
+  A cycle, not a rest point.}
+\newcommand\captionD{From $\psi_0{=}0.5$, $S_2$ loses all EVs and its price stalls at $0.436$;
+  $H{=}5$ escapes.}
+
+% ---------------------------------------------------------------- sizes (A0 = template x 2.1286)
+\newcommand\tdim[1]{\dimexpr #1bp*21286/10000\relax}   % template bp -> A0 length
+\newcommand\titlesize{\fontsize{70pt}{84pt}\selectfont}
+\newcommand\authorsize{\fontsize{50pt}{60pt}\selectfont}
+\newcommand\headsize{\fontsize{71pt}{80pt}\selectfont}       % 33.5 bp in the template
+\newcommand\thmsize{\fontsize{48pt}{56pt}\selectfont}        % 22.6 bp in the template
+\newcommand\bodysize{\fontsize{34pt}{42pt}\selectfont}
+\newcommand\smallsize{\fontsize{28pt}{34pt}\selectfont}
+\newcommand\todo[1]{{\color{todo}\bfseries[#1]}}
+
+\setlist[itemize]{leftmargin=1.1em,itemsep=0.25em,topsep=0.2em,parsep=0pt,label={\color{accent}\textbullet}}
+
+% ---------------------------------------------------------------- figures drawn once, placed later
+\tikzset{
+  arr/.style={-{Stealth[length=18pt,width=14pt]},line width=3pt},
+  blk/.style={draw=ink,line width=2.5pt,rounded corners=10pt,fill=white,align=center,
+              inner sep=14pt,font=\smallsize},
+  od/.style={circle,draw=ink,line width=2.5pt,fill=white,minimum size=58pt,inner sep=0pt,font=\smallsize\bfseries},
+  jn/.style={circle,draw=ink,line width=2pt,fill=white,minimum size=46pt,inner sep=0pt,font=\fontsize{22pt}{24pt}\selectfont},
+  st/.style={rectangle,rounded corners=6pt,draw=ink,line width=2.5pt,minimum width=78pt,minimum height=52pt,inner sep=0pt,font=\smallsize\bfseries},
+}
+
+% ---------------------------------------------------------------- page
+\begin{document}
+\color{ink}
+% ---------------------------------------------------------------- figures (built after \begin{document},
+% so that unicode-math fonts are active inside them)
+
+% Closed-loop block diagram (Context Summary).
+\newsavebox\loopdiagram
+\sbox\loopdiagram{\begin{tikzpicture}
+  \node[blk,text width=440pt] (plant) at (0,0) {\textbf{Plant: traffic network}\\[2pt]
+     occupancies $x$\;(1)--(2),\\ route shares $y$\;(5)};
+  \node[blk,text width=440pt] (ctrl) at (0,-290pt) {\textbf{$m$ station controllers}\\[2pt]
+     forecast, then gradient step (7)};
+  \draw[arr] ([xshift=110pt]plant.south) -- node[right,font=\smallsize,align=left]{state\\ $x(t_k),\,y(t_k)$} ([xshift=110pt]ctrl.north);
+  \draw[arr] ([xshift=-110pt]ctrl.north) -- node[left,font=\smallsize,align=right]{prices $\psi$,\\ held for $h$} ([xshift=-110pt]plant.south);
+  \draw[arr] ([yshift=70pt]plant.north) node[above,font=\smallsize]{demand $\lambda_w(t)$} -- (plant.north);
+\end{tikzpicture}}
+
+% Base network (3 OD pairs, 5 stations, 14 roads), from the BTP report.
+\newsavebox\basenet
+\sbox\basenet{\begin{tikzpicture}[x=82pt,y=50pt]
+  \foreach \i/\y in {1/4,2/0,3/-4}{
+    \node[od] (O\i) at (0,\y) {O\i};
+    \node[jn] (A\i) at (2,\y) {A\i};
+    \node[jn] (D\i) at (6,\y) {D\i};
+    \draw[arr,line width=2.5pt] (O\i) -- (A\i);
+    \node[st,fill=stationA] (S\i) at (4,\y) {S\i};
+    \draw[arr,line width=2.5pt] (A\i) -- (S\i);
+    \draw[arr,line width=2.5pt] (S\i) -- (D\i);
+    \draw[arr,line width=2pt,dashed] (A\i) to[bend left=26] (D\i);
+  }
+  \foreach \j/\y/\n in {1/2/4,2/-2/5}{
+    \node[jn] (M\j) at (2,\y) {M\j};
+    \node[jn] (N\j) at (5,\y) {N\j};
+    \node[st,fill=stationB] (H\j) at (3.5,\y) {S\n};
+    \draw[arr,line width=2.5pt] (M\j) -- (H\j);
+    \draw[arr,line width=2.5pt] (H\j) -- (N\j);
+  }
+  \draw[arr,line width=2.5pt] (O1) -- (M1); \draw[arr,line width=2.5pt] (O2) -- (M1);
+  \draw[arr,line width=2.5pt] (N1) -- (D1); \draw[arr,line width=2.5pt] (N1) -- (D2);
+  \draw[arr,line width=2.5pt] (O2) -- (M2); \draw[arr,line width=2.5pt] (O3) -- (M2);
+  \draw[arr,line width=2.5pt] (N2) -- (D2); \draw[arr,line width=2.5pt] (N2) -- (D3);
+  \node[font=\smallsize,anchor=north] at (3,-4.9) {Base network: 3 OD pairs, 5 stations, 14 roads};
+\end{tikzpicture}}
+
+% Algorithm flowchart.
+\newsavebox\flowchart
+\sbox\flowchart{\begin{tikzpicture}[node distance=34pt]
+  \node[blk,text width=470pt] (init) {Build bounded route sets; empty network, equal shares; $\psi_s=\psi_0$};
+  \node[blk,text width=470pt,below=of init] (meas) {Measure state $x(t_k),\,y(t_k)$};
+  \node[blk,text width=470pt,below=of meas,fill=boxpink!60] (fc) {For every station $s$ \textbf{in parallel}: two forecasts with $\psi^\pm_s$, rivals' prices fixed};
+  \node[blk,text width=470pt,below=of fc] (grad) {Gradient $g_s$ and price update (7) for all $s$};
+  \node[blk,text width=470pt,below=of grad] (adv) {Advance the real network by $h$ with the new prices};
+  \draw[arr] (init) -- (meas);
+  \draw[arr] (meas) -- (fc);
+  \draw[arr] (fc) -- (grad);
+  \draw[arr] (grad) -- (adv);
+  \draw[arr] (adv.west) -- ++(-50pt,0) |- node[pos=0.25,left,font=\smallsize,align=right]{$k\!\leftarrow\!k{+}1$\\ (50 updates)} (meas.west);
+  \node[blk,right=50pt of fc,text width=290pt,align=left] (ab) {\textbf{Forecast length}\\[4pt]
+     \textbf{B}: $H$ intervals of $h$\\ \textbf{A}: to traffic equilibrium ($H\to\infty$)};
+  \draw[line width=2.5pt,dashed] (fc.east) -- (ab.west);
+\end{tikzpicture}}
+
+\null
+\begin{tikzpicture}[remember picture,overlay,x=2.1286bp,y=-2.1286bp,
+  shift={(current page.north west)}]
+
+  % ------------------------------------------------------------ helpers
+  \newcommand\heading[3]{\node[anchor=north west,inner sep=0pt,font=\headsize\bfseries] at (#1,#2) {#3};}
+  \newcommand\panel[5]{\fill[#5,rounded corners=26pt] (#1,#2) rectangle (#3,#4);}
+  \newcommand\content[4]{\node[anchor=north west,inner sep=0pt,text width=\tdim{#3},font=\bodysize,align=left] at (#1,#2) {#4};}
+
+  % ------------------------------------------------------------ banner
+  \shade[left color=bannerL,right color=bannerR] (0,0) rectangle (1120,210);
+  \node[anchor=center,align=center,font=\titlesize\bfseries] at (560,88) {\postertitle};
+  \node[anchor=center,align=center,font=\authorsize] at (560,176) {\posterauthors};
+
+  % ------------------------------------------------------------ left column
+  \heading{16}{242}{Context Summary}
+  \panel{13}{284}{552}{613}{boxblue}
+  \content{27}{296}{511}{%
+    \begin{itemize}
+      \item Rival operators price charging to maximise own profit.
+      \item EVs re-route gradually, coupling prices, queues, roads.
+      \item Pricing is a \textbf{game played through a dynamic network}.
+    \end{itemize}}
+  \node[anchor=north west,inner sep=0pt] (loopfig) at (24,388) {\scalebox{0.9}{\usebox\loopdiagram}};
+  \node[anchor=north east,inner sep=0pt] at (543,386) {\scalebox{0.9}{\usebox\basenet}};
+
+  \heading{25}{633}{Problem Statement}
+  \panel{13}{674}{552}{837}{boxpink}
+  \content{27}{684}{511}{\smallsize
+    Station $s$: occupancy $x_s$, throughput $\rho_s=\min\{a_s x_s,\mu_s\}$, queue $Q_s=\max\{x_s-\mu_s/a_s,0\}$,
+    \[ \dot x_s = u_s-\rho_s, \qquad C_s=\phi^0_s+\alpha\,\frac{Q_s}{\mu_s}+\gamma\,\psi_s, \qquad \Pi_s=(\psi_s-c_s)\,\rho_s . \]
+    Route shares follow (5); roads follow (1).\par\smallskip
+    \textbf{Question.} When does decentralised predictive gradient pricing reach a Nash equilibrium of the
+    pricing game, and how do the look-ahead $H$, the gain $\kappa$ and the capacity $\mu_s$ decide this?}
+
+  \heading{17}{849}{Challenges}
+  \panel{14}{895}{552}{1223}{boxblue}
+  \content{28}{908}{510}{%
+    \begin{itemize}
+      \item \textbf{Stiff, coupled dynamics:} traffic is fast, route choice slow; implicit BDF solver needed.
+      \item \textbf{Cost:} each update needs $2m$ forecasts ($m$ stations), run in parallel; one 50-update
+            run took 1.5--32 min on a laptop, growing with $H$ and with saturation.
+      \item \textbf{Capacity:} at a saturated station the queue integrates excess arrivals, so even at
+            \emph{fixed} prices traffic orbits the rest point of Thm~1 instead of settling.
+      \item \textbf{Non-smooth service law:} the profit gradient jumps at $x_s=\mu_s/a_s$, so prices cycle (c).
+      \item \textbf{Spurious rest points:} a station with no traffic sees a zero gradient and its price stalls (d).
+      \item \textbf{Open:} global convergence of the full coupled loop is not proved.
+    \end{itemize}}
+
+  \heading{21}{1242}{Assumptions}
+  \panel{16}{1280}{555}{1560}{boxpink}
+  \content{30}{1292}{511}{%
+    \begin{itemize}
+      \item Directed network; each station is a link. Bounded route sets: $\le5$ road routes per OD pair (NEV),
+            one route per reachable station (EV), cost cutoff $2\times$ shortest.
+      \item Every EV charges exactly once; price is per vehicle; operating cost $c_s$ constant.
+      \item Common $\alpha,\gamma,\eta,\kappa$ for all stations and classes; road delay depends on total occupancy.
+      \item Start: empty network, equal route shares, $\psi_s=\psi_0=0.5$; $\delta=0.02$, $\kappa=0.1$.
+      \item BDF solver, rtol $10^{-8}$, atol $10^{-10}$; route shares floored at $10^{-12}$.
+      \item Parameters are the reference values (not calibrated to data).
+    \end{itemize}}
+
+  % ------------------------------------------------------------ right column
+  \heading{576}{241}{Algorithm}
+  \panel{567}{283}{1105}{682}{boxblue}
+  \content{581}{294}{510}{\smallsize
+    Each station climbs the forecast gradient of its own profit, with $\psi^{\pm}_s=\max\{\psi_s\pm\delta,0\}$:
+    \[ g_s=\frac{\widehat\Pi_s(\psi^+_s)-\widehat\Pi_s(\psi^-_s)}{\psi^+_s-\psi^-_s},\qquad
+       \psi_s\leftarrow\max\{0,\ \psi_s+\kappa\,g_s\} \qquad (7) \]}
+  \node[anchor=north,inner sep=0pt] at (836,390) {\scalebox{0.92}{\usebox\flowchart}};
+
+  \heading{572}{706}{Key Results (Theory)}
+  \panel{568}{748}{1107}{1036}{boxpink}
+  \node[anchor=north west,inner sep=0pt,font=\thmsize\bfseries] at (575,753) {Theorem 1:};
+  \content{590}{779}{505}{\smallsize
+    At fixed prices, the rest points of (1)--(5) are exactly the KKT points of a convex flow programme
+    with station capacities $\mu_s$ (capacity-constrained Wardrop equilibria); the queue is the capacity
+    multiplier, $Q_s=\mu_s\nu_s/\alpha$. One exists iff no set of EV groups demands more than the capacity it can reach.}
+  \node[anchor=north west,inner sep=0pt,font=\thmsize\bfseries] at (574,852) {Theorem 2:};
+  \content{590}{878}{505}{\smallsize
+    Adding the same constant to every price leaves every traffic trajectory unchanged. Hence there is no
+    joint-profit optimum: only competition keeps prices bounded.}
+  \node[anchor=north west,inner sep=0pt,font=\thmsize\bfseries] at (574,919) {Theorem 3:};
+  \content{590}{945}{505}{\smallsize
+    (a) Approach A is the map $\psi\mapsto\psi+\kappa F(\psi)$; with $\lambda_i$ the eigenvalues of
+    $J=DF(\psi^*)$ it converges locally if $\kappa<\kappa^*=\min_i 2|\mathrm{Re}\,\lambda_i|/|\lambda_i|^2$ and diverges if $\kappa>\kappa^*$.
+    (b) A station saturated in both forecasts raises its price by exactly $\kappa\mu_s$, so it is never at rest.}
+  \node[anchor=south east,inner sep=0pt,font=\smallsize\itshape] at (1098,1031) {Proofs and checks: supplement (QR code)};
+
+  \heading{574}{1041}{Experiments}
+  \panel{566}{1082}{1104}{1480}{boxblue}
+  % Each panel: white card, figure (drawn at its printed size by make_figures.py), one-line finding.
+  \foreach \c/\r/\fig/\cap in {
+      0/0/panel_a_lookahead/{\captionA},
+      1/0/panel_b_gain/{\captionB},
+      0/1/panel_c_capacity/{\captionC},
+      1/1/panel_d_pricedout/{\captionD}}{
+    \fill[white,rounded corners=10pt] ({575+\c*265},{1088+\r*196}) rectangle ({835+\c*265},{1281+\r*196});
+    \node[anchor=north,inner sep=0pt] at ({705+\c*265},{1092+\r*196})
+      {\includegraphics[height=\tdim{156}]{figures/\fig.pdf}};
+    \node[anchor=north,inner sep=0pt,text width=\tdim{246},align=left,font=\fontsize{25pt}{29pt}\selectfont]
+      at ({705+\c*265},{1251+\r*196}) {\cap};
+  }
+
+  % ------------------------------------------------------------ footer
+  \node[anchor=center,inner sep=0pt] at (631,1525) {\includegraphics[height=\tdim{78}]{../docs/report/figures/iitkgp_logo.png}};
+  \node[anchor=center,align=center,font=\smallsize,text width=\tdim{300}] at (838,1528) {\posteraffil};
+  \node[anchor=center,inner sep=0pt] at (1048,1534) {\qrcode[height=\tdim{78}]{\supplementURL}};
+\end{tikzpicture}
+\end{document}

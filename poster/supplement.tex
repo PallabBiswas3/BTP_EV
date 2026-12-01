@@ -1,0 +1,355 @@
+% Supplementary material for the ICC-12 poster (linked from the poster's QR code).
+% Compile with XeLaTeX:  xelatex supplement.tex  (twice)
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=22mm]{geometry}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{Cambria}
+\setmathfont{Cambria Math}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newtheorem{observation}{Observation}
+\newcommand\todo[1]{{\color{red}\bfseries[#1]}}
+\newcommand\repo{https://github.com/PallabBiswas3/BTP_EV}
+
+\title{Predictive Gradient Pricing of Competing EV Charging Stations:\\
+Equilibria, Capacity Limits and Closed-Loop Convergence\\[4pt]
+\large Supplementary material: proofs and numerical checks}
+\author{Pallab Biswas and Ashish Ranjan Hota\\
+Department of Electrical Engineering, IIT Kharagpur}
+\date{ICC-12 poster, December 2026}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Code.} Simulation engine, experiment scripts and results:
+\url{\repo}. The model and the two reference simulation scripts are due to
+A.~R.~Hota (\emph{Game-Theoretic Modeling of Competitive Electric Vehicle Charging Stations
+with Strategic Users on a Traffic Network}, manuscript, IIT Kharagpur); the scripts are used
+unchanged. The results below are the analysis contributed by this work.
+
+\section{Model}
+
+The network is a directed multigraph with road links $E_r$ and charging-station links $E_s$
+($m=|E_s|$). An OD pair $w$ has demand $\lambda_w$; class $c\in\{\mathrm{EV},\mathrm{NEV}\}$
+has share $\theta_{wc}$, and the group $g=(w,c)$ has demand $\lambda_g=\theta_{wc}\lambda_w$
+and a finite route set $\mathcal P_g$. Every EV route contains exactly one station link and
+every NEV route none (this is how the routes are built). For a route $p$ let $s(p)$ be its
+station.
+
+\paragraph{Dynamics.} With $x_{e,c}$ the class-$c$ vehicles on road $e$, $u_{e,c}$ their
+arrival rate and $a_e$ the road discharge rate,
+\begin{equation}\dot x_{e,c}=u_{e,c}-a_e x_{e,c}.\label{eq:road}\end{equation}
+With $x_s$ the EVs at station $s$, $u_s$ their arrival rate, $a_s$ the service rate per
+vehicle, $\mu_s$ the maximum service rate and $K_s=\mu_s/a_s$,
+\begin{equation}\dot x_s=u_s-\rho_s(x_s),\qquad \rho_s(x)=\min\{a_s x,\mu_s\},\qquad
+Q_s=\max\{x_s-K_s,0\}.\label{eq:station}\end{equation}
+Arrival rates are route flows entering a link plus upstream outflows split by turning
+fractions: with $F_j$ the outflow of link $j$ ($a_jx_{j,c}$ for a road, $\rho_j$ for a
+station) and $q_p$ the flow of route $p$,
+\begin{equation}u_{e,c}=\sum_{p:\,e\text{ first on }p}q_p+\sum_j\tau_{j\to e}F_j,\qquad
+\tau_{j\to e}=\frac{\sum_{p:\,(j,e)\in p}q_p}{\sum_{p:\,j\in p}q_p},\label{eq:inflow}\end{equation}
+where sums over $p$ run over class-$c$ routes and $(j,e)\in p$ means $e$ follows $j$ on $p$.
+
+\paragraph{Costs.} With $\ell^0_e$ the latency coefficient, $L_e$ the capacity scale and
+$x_e^{\rm tot}=\sum_c x_{e,c}$, the road and station costs are
+\begin{equation}\ell_e=\ell^0_e\frac{r_e}{1-r_e},\quad r_e=\min\Bigl\{\frac{x_e^{\rm tot}}{L_e},\,\bar r\Bigr\},
+\qquad C_s=\phi^0_s+\alpha\frac{Q_s}{\mu_s}+\gamma\psi_s,\label{eq:cost}\end{equation}
+where $\bar r=0.999999$ is the engine's clip, $\phi^0_s$ the fixed station cost, $\alpha>0$
+the weight on waiting, $\gamma>0$ the weight on price and $\psi_s\ge0$ the price. A route
+costs $C_p=\sum_{e\in p\cap E_r}\ell_e+C_{s(p)}$ (no station term for NEV routes).
+
+\paragraph{Route choice.} Each group with $|\mathcal P_g|\ge2$ carries states $y_p\ge0$:
+\begin{equation}q_p=\lambda_g\frac{y_p}{\sum_{r\in\mathcal P_g}y_r},\qquad
+\dot y_p=\eta\,y_p(\bar C_g-C_p),\qquad \bar C_g=\frac{\sum_{p\in\mathcal P_g}y_pC_p}{\sum_{p\in\mathcal P_g}y_p},
+\label{eq:rep}\end{equation}
+with adaptation rate $\eta>0$; a one-route group carries $q_p=\lambda_g$.
+
+\paragraph{Pricing.} Station $s$ earns $\Pi_s=(\psi_s-c_s)\rho_s$ with operating cost $c_s$.
+Every $h$ time units each station forecasts its profit $\widehat\Pi_s$ at the two prices
+$\psi^\pm_s=\max\{\psi_s\pm\delta,0\}$ (rivals fixed) and all update together:
+\begin{equation}g_s=\frac{\widehat\Pi_s(\psi^+_s)-\widehat\Pi_s(\psi^-_s)}{\psi^+_s-\psi^-_s},\qquad
+\psi_s\leftarrow\max\{0,\ \psi_s+\kappa g_s\}.\label{eq:update}\end{equation}
+Approach~B forecasts $H$ intervals of length $h$ from the measured state and scores the profit
+at the end; Approach~A forecasts to the traffic rest point ($H\to\infty$).
+
+\section{Equilibria at fixed prices}
+
+Fix $\psi$ and constant demand. For route flows $f=(f_p)$ write $f_e=\sum_{p\ni e}f_p$ and
+$f_s=\sum_{p\ni s}f_p$, and let $\tilde\ell_e(z)$ be the road cost~\eqref{eq:cost} at the
+occupancy $z/a_e$. Consider
+\begin{equation}
+\min_f\ \Phi(f)=\sum_{e\in E_r}\int_0^{f_e}\tilde\ell_e(z)\,dz+\sum_{s\in E_s}(\phi^0_s+\gamma\psi_s)f_s
+\quad\text{s.t.}\quad \sum_{p\in\mathcal P_g}f_p=\lambda_g,\ \ f\ge0,\ \ f_s\le\mu_s.
+\label{eq:program}\end{equation}
+$\tilde\ell_e$ is continuous and nondecreasing, so~\eqref{eq:program} is a convex programme
+with linear constraints. Write $C^0_p(f)=\partial\Phi/\partial f_p$ for the route cost without
+waiting.
+
+A rest point of~\eqref{eq:road}--\eqref{eq:rep} is a \emph{Wardrop rest point} if, in every
+group, each route with $y_p=0$ costs at least $\bar C_g$.
+
+\begin{lemma}[link flows at a rest point]\label{lem:flows}
+At a rest point every link outflow equals the total flow of the routes through it:
+$F_j=\sum_{p\ni j}q_p$.
+\end{lemma}
+\begin{proof}
+At a rest point $F_j=u_j$, so by~\eqref{eq:inflow} the outflows solve $F=b+TF$ with
+$b_e=\sum_{p:\,e\text{ first}}q_p$ and $T_{ej}=\tau_{j\to e}$ (per class). The vector
+$\hat F_j=\sum_{p\ni j}q_p$ also solves it, because each route through $e$ either starts at
+$e$ or has exactly one predecessor $j$ (routes are simple). Column $j$ of $T$ sums to the share
+of flow on $j$ that continues, which is $<1$ when $j$ ends some route; following any route
+through $j$ reaches such a link, so $T$ is substochastic with every state leading to a leaking
+one, hence its spectral radius is $<1$ and $I-T$ is invertible. So $F=\hat F$.
+\end{proof}
+
+\begin{theorem}[rest points are capacity-constrained Wardrop equilibria]\label{thm:eq}
+Let $\alpha>0$.
+\begin{enumerate}[label=(\roman*)]
+\item If $(x^*,y^*)$ is a Wardrop rest point, its route flows $f^*$ solve~\eqref{eq:program},
+and $\nu_s=\alpha Q^*_s/\mu_s$ are KKT multipliers of $f_s\le\mu_s$. In particular
+$f^*_s\le\mu_s$, and a queue forms only at a station used to capacity.
+\item Conversely, every KKT point $(f,\nu)$ of~\eqref{eq:program} is the flow of a Wardrop rest
+point with queues $Q_s=\mu_s\nu_s/\alpha$.
+\item A rest point exists if and only if every set $A$ of EV groups satisfies
+$\sum_{g\in A}\lambda_g\le\sum_{s\in R(A)}\mu_s$, where $R(A)$ is the set of stations on the
+routes of $A$.
+\item Every road whose flow stays below the clip level $\bar r\,a_eL_e$ (with
+$\ell^0_e>0$) carries the same flow at all rest points.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) By Lemma~\ref{lem:flows}, roads satisfy $a_ex_{e,c}=\sum_{p\ni e,\,c}q_p$, so
+$x^{\rm tot}_e=f_e/a_e$ and $\ell_e=\tilde\ell_e(f_e)$. A station satisfies
+$\rho_s(x_s)=f_s$; since $\rho_s\le\mu_s$, $f_s\le\mu_s$, and either $x_s=f_s/a_s\le K_s$
+($Q_s=0$) or $f_s=\mu_s$ with $x_s\ge K_s$. Hence $\nu_s\ge0$ and $\nu_s(\mu_s-f_s)=0$, and
+$C_p=C^0_p(f)+\nu_{s(p)}$. Routes with $y_p>0$ have $\dot y_p=0$, i.e.\ $C_p=\bar C_g$;
+routes with $y_p=0$ have $C_p\ge\bar C_g$. With $\pi_g=\bar C_g$ this is the KKT system
+$C^0_p+\nu_{s(p)}-\pi_g\ge0$, with equality when $f_p>0$. KKT conditions are sufficient for a
+convex programme.
+
+(ii) Given $(f,\nu,\pi)$, set $y_p=f_p/\lambda_g$, road occupancies
+$x_{e,c}=\sum_{p\ni e,c}f_p/a_e$, and $x_s=f_s/a_s$ if $\nu_s=0$, else $x_s=K_s+\mu_s\nu_s/\alpha$
+(then $f_s=\mu_s$ by complementary slackness). Every link's outflow equals its inflow, the
+waiting cost is $\alpha Q_s/\mu_s=\nu_s$, so used routes cost $\pi_g=\bar C_g$ and unused
+routes cost at least $\pi_g$: $\dot y=0$ and the point is a Wardrop rest point.
+
+(iii) If the condition fails, no route flow respects all capacities, so by (i) there is no
+rest point. If it holds, by the max-flow min-cut theorem on the bipartite network
+\emph{groups $\to$ reachable stations} (supplies $\lambda_g$, capacities $\mu_s$),
+\eqref{eq:program} is feasible; its feasible set is compact and $\Phi$ continuous, so a
+minimiser exists, KKT multipliers exist because the constraints are linear, and (ii) gives a
+rest point.
+
+(iv) The minimisers form a convex set on which $\Phi$ is constant. Along a segment between two
+minimisers each term of $\Phi$ is convex and their sum is affine, so each term is affine; the
+term $\int_0^{f_e}\tilde\ell_e$ is strictly convex below the clip, so $f_e$ is constant.
+\end{proof}
+
+\begin{remark}[a Lyapunov function for the reduced model]
+If traffic is treated as quasi-static (occupancies at their steady state for the current
+route flows) and no station is saturated, then with shares $z_p=y_p/\sum_{\mathcal P_g}y$
+and $f_p=\lambda_gz_p$, $\frac{d}{dt}\Phi=\sum_g\lambda_g\sum_pC_p\dot z_p
+=-\eta\sum_g\lambda_g\sum_pz_p(C_p-\bar C_g)^2\le0$. This is a statement about the reduced
+model only; the full coupled system is not claimed to converge.
+\end{remark}
+
+\section{Only relative prices move traffic}
+
+\begin{theorem}\label{thm:shift}
+For any constant $c$ with $\psi_s+c\ge0$ for all $s$, any demand $\lambda(t)$ and any initial
+state, the solutions of~\eqref{eq:road}--\eqref{eq:rep} under prices $\psi$ and
+$\psi+c\mathbf 1$ coincide.
+\end{theorem}
+\begin{proof}
+Prices enter only through $C_s$. Each EV route has exactly one station, so every EV route cost
+rises by $\gamma c$, and so does $\bar C_g$ of every EV group; NEV routes are unchanged. Hence
+$\bar C_g-C_p$ is unchanged for every route, the vector field is identical, and it is
+Lipschitz, so the solutions coincide.
+\end{proof}
+
+\begin{corollary}
+Under a common price $\psi\mathbf 1$ every throughput $\rho_s(t)$ is independent of $\psi$, so
+total profit $\sum_s(\psi-c_s)\rho_s$ grows linearly without bound: there is no
+joint-profit-maximising price, and it is competition that keeps prices bounded.
+\end{corollary}
+
+\section{Convergence of the pricing loop}
+
+Let $F_\delta(\psi)\in\mathbb R^m$ be the vector of gradients $g_s$ of~\eqref{eq:update} when
+each forecast returns the rest point of Theorem~\ref{thm:eq} (Approach~A). If the rest-point
+route flows are unique, $F_\delta$ depends on $\psi$ only, and the source code's Approach~A
+produces exactly the price sequence $\psi^{k+1}=T(\psi^k)$, $T(\psi)=\psi+\kappa F_\delta(\psi)$,
+whatever the current traffic state.
+
+\begin{theorem}[gain limit and saturation]\label{thm:gain}
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Local gain condition, Approach~A.)} Let $\psi^*>\delta$ componentwise with
+$F_\delta(\psi^*)=0$, $F_\delta$ continuously differentiable near $\psi^*$, and
+$J=DF_\delta(\psi^*)$ with eigenvalues $\lambda_i$. Then $\psi^*$ is locally exponentially
+stable for $T$ if $\max_i|1+\kappa\lambda_i|<1$, and unstable if $\max_i|1+\kappa\lambda_i|>1$.
+If every $\operatorname{Re}\lambda_i<0$, the first condition holds if and only if
+\[\kappa<\kappa^*:=\min_i\frac{2|\operatorname{Re}\lambda_i|}{|\lambda_i|^2}.\]
+\item \emph{(Saturation, any look-ahead.)} For any $H$ (including Approach~A), if station $s$
+is saturated ($x_s\ge K_s$) at the scored time of both of its forecasts and
+$\psi_s\ge\delta$, then $g_s=\mu_s$ and the update is $\psi_s\leftarrow\psi_s+\kappa\mu_s$.
+Consequently no rest point of~\eqref{eq:update} has a station saturated in both forecasts.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) Near $\psi^*$ the projection in~\eqref{eq:update} is inactive and $T$ is $C^1$ with
+$DT(\psi^*)=I+\kappa J$; apply the linearisation theorem for maps. For the second statement,
+$|1+\kappa\lambda|^2=1+2\kappa\operatorname{Re}\lambda+\kappa^2|\lambda|^2<1$ if and only if
+$\kappa<-2\operatorname{Re}\lambda/|\lambda|^2$.
+(b) Both forecasts give $\rho_s=\mu_s$, so
+$g_s=\bigl[(\psi_s+\delta-c_s)\mu_s-(\psi_s-\delta-c_s)\mu_s\bigr]/(2\delta)=\mu_s>0$.
+\end{proof}
+
+\begin{remark}[symmetry hides the fastest mode]
+If the network and the starting prices are invariant under a permutation of stations, the
+iterates stay in the invariant subspace and only the eigenvalues of $J$ restricted to it act.
+On the base network the fastest mode moves mirror-image stations in opposite directions, so a
+symmetric start is stable up to a larger gain than $\kappa^*$ (Section~\ref{sec:numbers}).
+\end{remark}
+
+\begin{remark}[why capacity produces cycles]\label{rem:kink}
+Below the price at which its demand equals $\mu_s$, a station's equilibrium profit is
+$(\psi_s-c_s)\mu_s$ (slope $\mu_s$); above it, profit falls with slope $-R<0$. Near that kink
+$F_\delta$ changes by about $\mu_s+R$ over a price interval $2\delta$, so its derivative is of
+order $(\mu_s+R)/(2\delta)$ and the one-station gain limit from Theorem~\ref{thm:gain}(a) is
+about $4\delta/(\mu_s+R)$, far smaller than in the unsaturated case. This is a heuristic
+estimate for one station with rivals fixed.
+\end{remark}
+
+\begin{observation}[priced-out stations stall]
+If a station's forecast throughput is (numerically) zero at both $\psi^\pm_s$, then $g_s=0$ and
+its price is a rest point of~\eqref{eq:update}, although a large enough price cut would win
+customers back: a rest point of the algorithm that is not a Nash equilibrium.
+\end{observation}
+
+\section{Numerical checks}\label{sec:numbers}
+
+All runs use the unmodified reference scripts on the base network (3 OD pairs, 5 stations,
+14 roads; $\ell^0=0.25$, $L=2$, $a=1$, $\mu_s=2$, $a_s=0.5$, $c_s=0.2$, $\phi^0=0.1$,
+$\alpha=0.3$, $\gamma=1$, $\eta=0.05$, $\lambda_w=1$, EV share $0.6$; $h=1500$, 50 updates,
+$\delta=0.02$, $\kappa=0.1$, $\psi_0=0.5$) unless stated. Each is a single run.
+
+Scripts: \texttt{poster/experiments/} (\texttt{run\_pricing.py} for the pricing runs,
+\texttt{static\_equilibrium.py} for programme~\eqref{eq:program}, \texttt{check\_theorems.py}
+and \texttt{orbit\_capacity.py} for the checks below); raw histories in
+\texttt{poster/results/}. Wall times are single local runs on a 12-thread laptop with several
+runs sharing it, so they indicate cost only roughly.
+
+\subsection*{Theorem~\ref{thm:eq} (rest points)}
+\begin{itemize}
+\item \emph{No station saturated.} At the final prices of the Approach-A run, the solution
+of~\eqref{eq:program} (SLSQP, then Newton on the KKT system; KKT residual $3\times10^{-17}$)
+matches the route flows of the simulated network to $1.1\times10^{-10}$, and every station
+throughput to six decimals.
+\item \emph{Capacity binding.} With $\mu_s=0.5$ at every station and the fixed common price
+$0.337$, programme~\eqref{eq:program} has the shared stations $S_4,S_5$ at capacity with
+multiplier $\nu=0.0487$, i.e.\ predicted queue $Q=\mu_s\nu/\alpha=0.0811$. The simulated
+traffic does \emph{not} settle: after $t=150\,000$ the queue at $S_4$ still oscillates between
+$0$ and $0.169$ with period about $79$ time units (Figure~\ref{fig:orbit}; the $h=1500$
+samples of the run alias this oscillation). Its time average over $t\in[150\,000,180\,000]$ is
+$0.0813$, and the time-averaged route flows match the programme to about $10^{-4}$ (e.g.\
+$\rho_{S_1}$: $0.30365$ vs $0.30357$). So the rest point of Theorem~\ref{thm:eq} exists and is
+the centre of the orbit, but it is not attracting here. A plausible mechanism, not proved: at
+a saturated station the queue integrates the excess arrivals ($\dot Q_s=u_s-\mu_s$) and the
+route shares integrate the queue cost~\eqref{eq:rep}, so the loop contains two integrators
+and is only weakly damped by road latency.
+\end{itemize}
+
+\subsection*{Theorem~\ref{thm:shift} (price shift)}
+Over 200 random states, prices and shifts $c\in[-0.15,0.5]$, the engine's vector field under
+$\psi$ and $\psi+c\mathbf 1$ differs by at most $4.5\times10^{-12}$ (round-off); advancing
+the empty network to $t=15\,000$ under $\psi$ and $\psi+0.25\cdot\mathbf 1$ gives states that
+differ by $9\times10^{-16}$.
+
+\subsection*{Theorem~\ref{thm:gain}(a) (gain)}
+At the Approach-A fixed point
+$\psi^*=(0.3473,\,0.2896,\,0.3473,\,0.3481,\,0.3481)$ for
+$(S_1,S_2,S_3,S_4,S_5)$ (residual $|F_\delta(\psi^*)|=2\times10^{-15}$), $J$ has eigenvalues
+$-9.67,-8.41,-4.32,-2.70,-2.30$ (all real); its symmetric part is negative definite. Hence
+$\kappa^*=2/9.67=0.207$; in the symmetric subspace the limit is $2/8.41=0.238$. The runs start
+from $\psi_0=0.5$ with $S_1,S_4$ raised by $0.01$, which breaks the mirror symmetry so that the
+fastest mode is excited (Figure~\ref{fig:panels}b; Figure~\ref{fig:orbit}, left, for B):
+\begin{center}\begin{tabular}{lcccc}
+\toprule
+gain $\kappa$ & $0.10$ & $0.19$ & $0.22$ & $0.25$\\
+predicted $\max_i|1+\kappa\lambda_i|$ & $0.77$ & $0.84$ & $1.13$ & $1.42$\\
+Approach A: step at $k=50$ & $1.4\times10^{-7}$ & $1.3\times10^{-6}$ & $0.09$ & $0.10$\\
+Approach B ($H=1$): step at $k=50$ & $1.5\times10^{-7}$ & $3.2\times10^{-8}$ & $0.05$ & $0.09$\\
+\bottomrule
+\end{tabular}\end{center}
+Both approaches converge below $\kappa^*$ and keep oscillating above it, so the threshold
+computed from the Approach-A Jacobian also predicts the one-interval look-ahead in this case.
+
+\subsection*{Theorem~\ref{thm:gain}(b) (saturation)}
+With $\mu_s=0.5$ at every station (Approach~B, $H=1$, symmetric start $\psi_0=0.5$), the shared
+stations $S_4,S_5$ are the ones that reach capacity (Figure~\ref{fig:panels}c).
+\begin{itemize}
+\item $\kappa=0.1$: every update at which both forecasts of $S_4$ or $S_5$ are saturated raises
+its price by exactly $\kappa\mu_s=0.05$ (to machine precision; 7 such updates over the two
+stations), and later updates cut it again. From about update 40 on the shared prices alternate between about $0.417$ and
+$0.468$ instead of converging, and the run ends with $S_5$ at capacity ($\rho=0.5$).
+\item $\kappa=0.05$: one saturated update at the start raises the shared prices by exactly
+$\kappa\mu_s=0.025$; afterwards the prices fall slowly and the stations stay just below
+capacity ($\rho_{S_4}=0.493$ at update 50), with no cycle within 50 updates.
+\end{itemize}
+This agrees with Remark~\ref{rem:kink}: near the capacity kink the admissible gain is much smaller than
+$\kappa^*$, and a gain above it turns the kink into a price cycle.
+
+\subsection*{Look-ahead $H$ and priced-out stations}
+With $\kappa=0.1$ and a symmetric start, all look-aheads converge; the distance to $\psi^*$
+after 50 updates is:
+\begin{center}\begin{tabular}{lccccc}
+\toprule
+forecast & B, $H=1$ & B, $H=2$ & B, $H=5$ & B, $H=10$ & A (to rest point)\\
+\midrule
+$\max_s|\psi^{50}_s-\psi^*_s|$ & $1.4\times10^{-3}$ & $3.1\times10^{-5}$ & $4.4\times10^{-7}$ & $4.4\times10^{-7}$ & $2.0\times10^{-4}$\\
+total profit $\sum_s\Pi_s$ & $0.2557$ & $0.2536$ & $0.2536$ & $0.2536$ & $0.2539$\\
+wall time (s) & $180$ & $358$ & $523$ & $1192$ & $278$\\
+\bottomrule
+\end{tabular}\end{center}
+A one-interval forecast settles at a slightly different (biased) price vector, because the
+traffic has not reached its rest point within one interval; $H\ge5$ reaches $\psi^*$ to the
+loop's own resolution. Approach~A stops each forecast at residual $10^{-6}$, which limits it
+to about $2\times10^{-4}$.
+
+On the expanded-connectivity network (\texttt{i3}), starting from $\psi_0=0.5$ with $H=1$,
+station $S_2$ loses all EVs within the first updates; its forecast throughput is zero at both
+$\psi^\pm$, so $g_{S_2}=0$ and its price stays at $0.436$ with $\rho_{S_2}=0$ (Observation~1).
+Starting from $\psi_0=0.3$ or $0.2$ instead, the loop converges to $\psi_{S_2}=0.269$ with
+$\rho_{S_2}=0.166$; from $\psi_0=0.5$ with $H=5$ the longer forecast sees customers return
+and reaches $\psi_{S_2}=0.267$, $\rho_{S_2}=0.168$ (Figure~\ref{fig:panels}d).
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/panel_a_lookahead.pdf}\hfill
+\includegraphics[width=0.49\textwidth]{figures/panel_b_gain.pdf}\\[6pt]
+\includegraphics[width=0.49\textwidth]{figures/panel_c_capacity.pdf}\hfill
+\includegraphics[width=0.49\textwidth]{figures/panel_d_pricedout.pdf}
+\caption{The four Experiments panels of the poster.}\label{fig:panels}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/panel_b_gain_B.pdf}\hfill
+\includegraphics[width=0.49\textwidth]{figures/supp_orbit.pdf}
+\caption{Left: the gain runs above for Approach~B ($H=1$); dashed lines use the
+Approach-A rate. Right: fixed-price traffic at capacity orbits the rest point of
+Theorem~\ref{thm:eq}; the time average matches it.}\label{fig:orbit}
+\end{figure}
+
+\end{document}
