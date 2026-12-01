@@ -138,17 +138,20 @@ def panel_b(psi_star, J, approach="A"):
 # ------------------------------------------------------------------ (c) capacity
 def panel_c():
     fig, ax = plt.subplots(figsize=(W, H))
-    for i, k in enumerate([0.05, 0.1, 0.2]):
+    # Draw the busiest series (largest gain) first and thinnest, so the others stay visible.
+    for i, k, lw, ls in [(2, 0.2, 1.8, "-"), (1, 0.1, 3.0, "--"), (0, 0.05, 3.4, "-")]:
         r = load(f"e3_mu0.5_k{k:g}")
         if r is None:
             continue
         names, p = prices(r)
         j = names.index("Sshared1")
-        ax.plot(np.arange(len(p)), p[:, j], color=SERIES[i], ls=STYLES[i],
-                label=fr"$\kappa={k:g}$ (up-step $\kappa\mu_s={k * 0.5:g}$)")
+        ax.plot(np.arange(len(p)), p[:, j], color=SERIES[i], ls=ls, lw=lw, label=fr"$\kappa={k:g}$")
     ax.set_xlabel("price update $k$")
     ax.set_ylabel(r"price of $S_4$, $\psi_{S_4}$")
-    ax.legend(loc="upper right", fontsize=16, labelspacing=0.3)
+    ax.set_ylim(0.34, 0.69)
+    h, lab = ax.get_legend_handles_labels()
+    ax.legend(h[::-1], lab[::-1], loc="upper center", ncol=3, fontsize=16, columnspacing=1.2,
+              handlelength=1.8, title=r"up-step when saturated: $\kappa\mu_s$", title_fontsize=15)
     finish(fig, ax, "panel_c_capacity", r"(c) Capacity $\mu_s=0.5$: price cycles")
 
 

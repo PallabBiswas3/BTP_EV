@@ -303,6 +303,9 @@ stations $S_4,S_5$ are the ones that reach capacity (Figure~\ref{fig:panels}c).
 its price by exactly $\kappa\mu_s=0.05$ (to machine precision; 7 such updates over the two
 stations), and later updates cut it again. From about update 40 on the shared prices alternate between about $0.417$ and
 $0.468$ instead of converging, and the run ends with $S_5$ at capacity ($\rho=0.5$).
+\item $\kappa=0.2$: 33 saturated updates over the two stations, each raising the price by
+exactly $\kappa\mu_s=0.1$. From update 25 on the shared prices move irregularly between $0.36$
+and $0.58$, and the other stations' prices are kept moving too ($S_1$: $0.44$--$0.49$).
 \item $\kappa=0.05$: one saturated update at the start raises the shared prices by exactly
 $\kappa\mu_s=0.025$; afterwards the prices fall slowly and the stations stay just below
 capacity ($\rho_{S_4}=0.493$ at update 50), with no cycle within 50 updates.
